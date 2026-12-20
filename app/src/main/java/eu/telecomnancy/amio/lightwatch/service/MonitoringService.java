@@ -1,13 +1,11 @@
 package eu.telecomnancy.amio.lightwatch.service;
 
 
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.app.Notification;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.app.Service;
-import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 import android.os.IBinder;
 import android.util.Log;
 
@@ -15,7 +13,18 @@ import androidx.core.app.NotificationCompat;
 
 import eu.telecomnancy.amio.lightwatch.R;
 import eu.telecomnancy.amio.lightwatch.detection.MoteStateStore;
+import eu.telecomnancy.amio.lightwatch.model.MoteReading;
+import eu.telecomnancy.amio.lightwatch.notification.Notifications;
+import eu.telecomnancy.amio.lightwatch.ui.MainActivity;
 
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledExecutorService;
@@ -24,9 +33,11 @@ import java.util.concurrent.TimeUnit;
 
 public class MonitoringService extends Service {
     private static final String TAG = "MonitoringService";
-    private static final String CHANNEL_ID = "lightwatch_monitoring";
     private static final int NOTIF_ID_ONGOING = 1;
+    private static final int NOTIF_ID_ALERTS = 2;
     private static final long INTERVAL_SECONDS = 30;
+    private static final DateTimeFormatter TIME_FORMATTER =
+            DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM);
 
     public static final String ACTION_READINGS = "eu.telecomnancy.amio.lightwatch.ACTION_READINGS";
     public static final String EXTRA_LIGHTS_ON = "lights_on";
@@ -40,7 +51,7 @@ public class MonitoringService extends Service {
         Log.d(TAG, "onCreate");
         monitoringEngine = MonitoringEngine.getInstance(getApplicationContext());
         scheduler = Executors.newSingleThreadScheduledExecutor();
-        createNotificationChannel();
+        Notifications.createNotificationChannels(this);
     }
 
     @Override
@@ -61,29 +72,61 @@ public class MonitoringService extends Service {
             Log.i(TAG, "Relevé : " + result.getReadings().size()
                     + " capteurs, allumages=" + transitions.getTurnedOn()
                     + ", extinctions=" + transitions.getTurnedOff());
+            notifyTurnedOn(result);
         } catch (Throwable failure) {
             Log.e(TAG, "Échec du relevé périodique", failure);
         }
     }
 
-    private Notification buildOngoingNotification() {
-        return new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle(getString(R.string.app_name))
-                .setContentText(getString(R.string.status_running))
+    private void notifyTurnedOn(MonitoringEngine.MonitoringResult result) {
+        Set<String> turnedOn = result.getTransitions().getTurnedOn();
+        if (turnedOn.isEmpty()) {
+            return;
+        }
+
+        Map<String, String> timesByMote = new HashMap<>();
+        for (MoteReading reading : result.getReadings()) {
+            if (turnedOn.contains(reading.getMoteId())) {
+                timesByMote.put(reading.getMoteId(), TIME_FORMATTER.format(
+                        reading.getTimestamp().atZone(ZoneId.systemDefault())));
+            }
+        }
+
+        List<String> sensorSummaries = new ArrayList<>();
+        for (String moteId : turnedOn) {
+            String time = timesByMote.get(moteId);
+            if (time == null) {
+                throw new IllegalStateException("Aucun relevé trouvé pour le capteur " + moteId);
+            }
+            sensorSummaries.add(getString(R.string.notification_alert_sensor_time, moteId, time));
+        }
+
+        PendingIntent openApp = PendingIntent.getActivity(
+                this, 0, new Intent(this, MainActivity.class),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification notification = new NotificationCompat.Builder(this, Notifications.CHANNEL_ALERTS)
+                .setContentTitle(getString(R.string.notification_alert_title))
+                .setContentText(getString(
+                        R.string.notification_alert_text, String.join(", ", sensorSummaries)))
                 .setSmallIcon(R.mipmap.ic_launcher)
-                .setOngoing(true)
+                .setContentIntent(openApp)
+                .setAutoCancel(true)
                 .build();
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        manager.notify(NOTIF_ID_ALERTS, notification);
     }
 
-    private void createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID, getString(R.string.app_name),
-                    NotificationManager.IMPORTANCE_LOW);
-            NotificationManager manager =
-                    (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            manager.createNotificationChannel(channel);
-        }
+    private Notification buildOngoingNotification() {
+        PendingIntent openApp = PendingIntent.getActivity(
+                this, 0, new Intent(this, MainActivity.class),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        return new NotificationCompat.Builder(this, Notifications.CHANNEL_MONITORING)
+                .setContentTitle(getString(R.string.notification_monitoring_title))
+                .setContentText(getString(R.string.notification_monitoring_text))
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setOngoing(true)
+                .setContentIntent(openApp)
+                .build();
     }
 
     @Override

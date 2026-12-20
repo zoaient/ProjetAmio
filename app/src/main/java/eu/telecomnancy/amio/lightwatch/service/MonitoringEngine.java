@@ -46,7 +46,7 @@ public class MonitoringEngine {
 
     private MonitoringEngine(Context context) {
         applicationContext = context.getApplicationContext();
-        dataSource = new FakeSensorDataSource();
+        dataSource = new IotLabSensorDataSource();
         stateStore = new MoteStateStore(new Settings(applicationContext));
     }
 

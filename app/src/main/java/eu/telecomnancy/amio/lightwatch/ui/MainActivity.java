@@ -157,7 +157,6 @@ public class MainActivity extends AppCompatActivity {
 
         refresh();
     }
-
     @Override
     protected void onStart() {
         super.onStart();

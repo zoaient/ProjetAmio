@@ -5,8 +5,8 @@ import java.time.Duration;
 import eu.telecomnancy.amio.lightwatch.model.MoteReading;
 
 public class LightDetector {
-    private static final float riseThreshold = 70; // amplitude minimale, en lux
-    private static final Duration maxGap = Duration.ofMillis(500); // écart maximal entre deux relevés
+    private static final float riseThreshold = 10; // amplitude minimale, en lux
+    private static final Duration maxGap = Duration.ofMillis(50000); // écart maximal entre deux relevés
     /** true si les deux relevés sont assez proches dans le temps pour être
      comparés. */
     public static boolean isComparable(MoteReading previous, MoteReading current){

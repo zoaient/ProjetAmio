@@ -16,7 +16,7 @@
     <string name="channel_monitoring_name">Surveillance</string>
     <string name="channel_monitoring_desc">Notification persistante du service de surveillance.</string>
     <string name="channel_alerts_name">Alertes</string>
-    <string name="channel_alerts_desc">Alertes de détection de changement d'état des lumières.</string>
+    <string name="channel_alerts_desc">Alertes de détection pour les lumières allumées.</string>
     <string name="notification_monitoring_title">Surveillance active</string>
     <string name="notification_monitoring_text">La surveillance des capteurs est en cours.</string>
     <string name="notification_alert_title">Allumage détecté</string>

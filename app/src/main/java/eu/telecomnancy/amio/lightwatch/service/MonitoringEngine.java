@@ -40,6 +40,7 @@ public class MonitoringEngine {
     private final Context applicationContext;
     private final SensorDataSource dataSource;
     private final MoteStateStore stateStore = new MoteStateStore();
+    private List<MoteReading> latestReadings = Collections.emptyList();
 
     private MonitoringEngine(Context context) {
         applicationContext = context.getApplicationContext();
@@ -82,7 +83,13 @@ public class MonitoringEngine {
 
         List<MoteReading> readings = dataSource.fetchLatest();
         MoteStateStore.Transitions transitions = stateStore.updateStates(readings);
-        return new MonitoringResult(readings, transitions);
+        MonitoringResult result = new MonitoringResult(readings, transitions);
+        latestReadings = result.getReadings();
+        return result;
+    }
+
+    public synchronized List<MoteReading> getLatestReadings() {
+        return latestReadings;
     }
 
     public MoteStateStore getStateStore() {

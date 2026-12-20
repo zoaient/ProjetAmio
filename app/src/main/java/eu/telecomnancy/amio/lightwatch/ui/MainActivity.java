@@ -1,6 +1,9 @@
 package eu.telecomnancy.amio.lightwatch.ui;
 
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -28,7 +31,8 @@ import eu.telecomnancy.amio.lightwatch.model.MoteReading;
 import eu.telecomnancy.amio.lightwatch.service.MonitoringEngine;
 import eu.telecomnancy.amio.lightwatch.service.MonitoringService;
 
-import java.time.LocalTime;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
@@ -45,6 +49,8 @@ public class MainActivity extends AppCompatActivity {
 
     private static final String TAG = "MainActivity";
     private static final String PREF_MONITORING_ENABLED = "monitoring_enabled";
+    private static final String PREF_LAST_UPDATE = "last_update";
+    private static final String PREF_LAST_ALERT = "last_alert";
 
     // Les vues sont récupérées une seule fois dans onCreate() et conservées ici.
     // Appeler findViewById() à chaque usage parcourrait l'arbre de vues à chaque fois.
@@ -71,6 +77,36 @@ public class MainActivity extends AppCompatActivity {
 
     private final DateTimeFormatter timeFormatter =
             DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM);
+
+    private final BroadcastReceiver readingsReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (!intent.getBooleanExtra(MonitoringService.EXTRA_SUCCESS, false)) {
+                return;
+            }
+
+            long timestamp = intent.getLongExtra(MonitoringService.EXTRA_TIMESTAMP, 0L);
+            if (timestamp > 0L) {
+                lastUpdateValue.setText(formatTimestamp(timestamp));
+                getPreferences(MODE_PRIVATE).edit()
+                        .putLong(PREF_LAST_UPDATE, timestamp)
+                        .apply();
+            }
+
+            String[] turnedOn = intent.getStringArrayExtra(MonitoringService.EXTRA_TURNED_ON);
+            if (turnedOn != null && turnedOn.length > 0 && timestamp > 0L) {
+                String sensorIds = String.join(", ", turnedOn);
+                String lastAlert = getString(
+                        R.string.last_alert_format, sensorIds, formatTimestamp(timestamp));
+                lastAlertValue.setText(lastAlert);
+                getPreferences(MODE_PRIVATE).edit()
+                        .putString(PREF_LAST_ALERT, lastAlert)
+                        .apply();
+            }
+
+            displayReadings(monitoringEngine.getLatestReadings());
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -111,10 +147,28 @@ public class MainActivity extends AppCompatActivity {
 
         statusValue.setText(R.string.status_stopped);
         lastUpdateValue.setText(R.string.value_none);
-        lastAlertValue.setText(R.string.value_none);
+        lastAlertValue.setText(getPreferences(MODE_PRIVATE)
+                .getString(PREF_LAST_ALERT, getString(R.string.value_none)));
+        long lastUpdate = getPreferences(MODE_PRIVATE).getLong(PREF_LAST_UPDATE, 0L);
+        if (lastUpdate > 0L) {
+            lastUpdateValue.setText(formatTimestamp(lastUpdate));
+        }
         updateSummary(Collections.emptyList());
 
         refresh();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        registerReceiver(readingsReceiver,
+                new IntentFilter(MonitoringService.ACTION_READINGS));
+    }
+
+    @Override
+    protected void onStop() {
+        unregisterReceiver(readingsReceiver);
+        super.onStop();
     }
 
     @Override
@@ -186,6 +240,19 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void onReadings(List<MoteReading> readings) {
+        displayReadings(readings);
+        long timestamp = System.currentTimeMillis();
+        lastUpdateValue.setText(formatTimestamp(timestamp));
+        getPreferences(MODE_PRIVATE).edit().putLong(PREF_LAST_UPDATE, timestamp).apply();
+        swipeRefresh.setRefreshing(false);
+    }
+
+    private String formatTimestamp(long timestamp) {
+        return timeFormatter.format(
+                Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()));
+    }
+
+    private void displayReadings(List<MoteReading> readings) {
         List<MoteReading> sorted = new ArrayList<>(readings);
         // Les capteurs les plus lumineux — donc les plus suspects — en premier.
         // Le témoin de type <MoteReading> est nécessaire : en position de receveur,
@@ -196,9 +263,7 @@ public class MainActivity extends AppCompatActivity {
         adapter.submitList(sorted);
         updateSummary(sorted);
 
-        lastUpdateValue.setText(timeFormatter.format(LocalTime.now()));
         emptyView.setVisibility(sorted.isEmpty() ? View.VISIBLE : View.GONE);
-        swipeRefresh.setRefreshing(false);
     }
 
     private void onReadingsFailed() {

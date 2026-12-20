@@ -43,7 +43,9 @@ public class MonitoringService extends Service {
             DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM);
 
     public static final String ACTION_READINGS = "eu.telecomnancy.amio.lightwatch.ACTION_READINGS";
-    public static final String EXTRA_LIGHTS_ON = "lights_on";
+    public static final String EXTRA_SUCCESS = "success";
+    public static final String EXTRA_TURNED_ON = "turned_on";
+    public static final String EXTRA_TIMESTAMP = "timestamp";
     private ScheduledExecutorService scheduler;
     private ScheduledFuture<?> pollingTask;
     private MonitoringEngine monitoringEngine;
@@ -82,6 +84,14 @@ public class MonitoringService extends Service {
             } else if (channel == AlertChannel.EMAIL) {
                 Log.i(TAG, "Envoi d’e-mail différé au T.P. 4");
             }
+
+            Intent readingsIntent = new Intent(ACTION_READINGS);
+            readingsIntent.setPackage(getPackageName());
+            readingsIntent.putExtra(EXTRA_SUCCESS, true);
+            readingsIntent.putExtra(EXTRA_TURNED_ON,
+                    transitions.getTurnedOn().toArray(new String[0]));
+            readingsIntent.putExtra(EXTRA_TIMESTAMP, System.currentTimeMillis());
+            sendBroadcast(readingsIntent);
         } catch (Throwable failure) {
             Log.e(TAG, "Échec du relevé périodique", failure);
         }

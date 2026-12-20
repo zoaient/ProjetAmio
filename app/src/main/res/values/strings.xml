@@ -11,6 +11,7 @@
     <string name="status_running">en cours</string>
     <string name="status_stopped">arrêtée</string>
     <string name="value_none">aucun</string>
+    <string name="last_alert_format">%1$s à %2$s</string>
 
     <!-- Canaux de notification -->
     <string name="channel_monitoring_name">Surveillance</string>

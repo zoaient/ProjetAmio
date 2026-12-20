@@ -3,6 +3,7 @@ package eu.telecomnancy.amio.lightwatch.service;
 import android.content.Context;
 import android.os.Looper;
 
+import eu.telecomnancy.amio.lightwatch.data.FakeSensorDataSource;
 import eu.telecomnancy.amio.lightwatch.data.IotLabSensorDataSource;
 import eu.telecomnancy.amio.lightwatch.data.SensorDataSource;
 import eu.telecomnancy.amio.lightwatch.detection.MoteStateStore;
@@ -45,8 +46,7 @@ public class MonitoringEngine {
 
     private MonitoringEngine(Context context) {
         applicationContext = context.getApplicationContext();
-        dataSource = new IotLabSensorDataSource();
-        stateStore = new MoteStateStore(new Settings(applicationContext));
+        dataSource = new FakeSensorDataSource();
     }
 
     public static MonitoringEngine getInstance(Context context) {

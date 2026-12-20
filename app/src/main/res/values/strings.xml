@@ -26,6 +26,9 @@
     <string name="email_subject">Alerte : lumière allumée</string>
     <string name="email_body_intro">Un allumage a été détecté pour les capteurs suivants :</string>
     <string name="email_sensor_reading">%1$s : %2$.1f lx, relevé le %3$s</string>
+    <string name="email_chooser">Envoyer l’alerte par e-mail</string>
+    <string name="action_send_mail">Envoyer par e-mail</string>
+    <string name="email_no_handler">Aucune application de messagerie n’est disponible.</string>
 
     <!-- Liste -->
     <string name="luminosity_format">%.0f lx</string>

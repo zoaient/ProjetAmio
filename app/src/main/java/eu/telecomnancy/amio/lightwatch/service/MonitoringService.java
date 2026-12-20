@@ -40,6 +40,7 @@ public class MonitoringService extends Service {
     private static final String TAG = "MonitoringService";
     private static final int NOTIF_ID_ONGOING = 1;
     private static final int NOTIF_ID_ALERTS = 2;
+    private static final int REQ_MAIL = 3;
     private static final DateTimeFormatter TIME_FORMATTER =
             DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM);
 
@@ -97,8 +98,7 @@ public class MonitoringService extends Service {
                         email.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.email_subject));
                         email.putExtra(
                                 Intent.EXTRA_TEXT, buildEmailBody(lightsOn, result.getReadings()));
-                        email.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        startActivity(email);
+                        notifyEmailAlert(email);
                     }
                 }
             }
@@ -151,6 +151,31 @@ public class MonitoringService extends Service {
                 .build();
         NotificationManager manager = getSystemService(NotificationManager.class);
         manager.notify(NOTIF_ID_ALERTS, notification);
+    }
+
+    private void notifyEmailAlert(Intent email) {
+        NotificationCompat.Builder builder =
+                new NotificationCompat.Builder(this, Notifications.CHANNEL_ALERTS)
+                        .setContentTitle(getString(R.string.notification_alert_title))
+                        .setContentText(getString(R.string.email_body_intro))
+                        .setSmallIcon(R.mipmap.ic_launcher)
+                        .setAutoCancel(true);
+
+        if (email.resolveActivity(getPackageManager()) == null) {
+            Log.w(TAG, "Aucune application ne peut traiter l’Intent mailto");
+            builder.setContentText(getString(R.string.email_no_handler));
+        } else {
+            Intent chooser = Intent.createChooser(
+                    email, getString(R.string.email_chooser));
+            PendingIntent sendMail = PendingIntent.getActivity(
+                    this, REQ_MAIL, chooser,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            builder.addAction(
+                    R.drawable.ic_mail, getString(R.string.action_send_mail), sendMail);
+        }
+
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        manager.notify(NOTIF_ID_ALERTS, builder.build());
     }
 
     private String buildEmailBody(Set<String> lightsOn, List<MoteReading> readings) {

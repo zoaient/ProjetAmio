@@ -12,11 +12,14 @@ import android.util.Log;
 import androidx.core.app.NotificationCompat;
 
 import eu.telecomnancy.amio.lightwatch.R;
+import eu.telecomnancy.amio.lightwatch.detection.AlertChannel;
+import eu.telecomnancy.amio.lightwatch.detection.AlertPolicy;
 import eu.telecomnancy.amio.lightwatch.detection.MoteStateStore;
 import eu.telecomnancy.amio.lightwatch.model.MoteReading;
 import eu.telecomnancy.amio.lightwatch.notification.Notifications;
 import eu.telecomnancy.amio.lightwatch.ui.MainActivity;
 
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
@@ -44,6 +47,7 @@ public class MonitoringService extends Service {
     private ScheduledExecutorService scheduler;
     private ScheduledFuture<?> pollingTask;
     private MonitoringEngine monitoringEngine;
+    private final AlertPolicy alertPolicy = new AlertPolicy();
 
     @Override
     public void onCreate() {
@@ -72,7 +76,12 @@ public class MonitoringService extends Service {
             Log.i(TAG, "Relevé : " + result.getReadings().size()
                     + " capteurs, allumages=" + transitions.getTurnedOn()
                     + ", extinctions=" + transitions.getTurnedOff());
-            notifyTurnedOn(result);
+            AlertChannel channel = alertPolicy.channelFor(LocalDateTime.now());
+            if (channel == AlertChannel.NOTIFICATION) {
+                notifyTurnedOn(result);
+            } else if (channel == AlertChannel.EMAIL) {
+                Log.i(TAG, "Envoi d’e-mail différé au T.P. 4");
+            }
         } catch (Throwable failure) {
             Log.e(TAG, "Échec du relevé périodique", failure);
         }

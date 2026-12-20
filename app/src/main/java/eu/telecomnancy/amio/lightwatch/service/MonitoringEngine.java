@@ -47,6 +47,7 @@ public class MonitoringEngine {
     private MonitoringEngine(Context context) {
         applicationContext = context.getApplicationContext();
         dataSource = new FakeSensorDataSource();
+        stateStore = new MoteStateStore(new Settings(applicationContext));
     }
 
     public static MonitoringEngine getInstance(Context context) {

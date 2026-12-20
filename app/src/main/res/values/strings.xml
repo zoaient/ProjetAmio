@@ -23,6 +23,9 @@
     <string name="notification_alert_title">Allumage détecté</string>
     <string name="notification_alert_text">Capteurs allumés : %1$s</string>
     <string name="notification_alert_sensor_time">%1$s à %2$s</string>
+    <string name="email_subject">Alerte : lumière allumée</string>
+    <string name="email_body_intro">Un allumage a été détecté pour les capteurs suivants :</string>
+    <string name="email_sensor_reading">%1$s : %2$.1f lx, relevé le %3$s</string>
 
     <!-- Liste -->
     <string name="luminosity_format">%.0f lx</string>

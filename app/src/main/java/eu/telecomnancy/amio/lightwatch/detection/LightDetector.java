@@ -7,8 +7,12 @@ import eu.telecomnancy.amio.lightwatch.model.MoteReading;
 import eu.telecomnancy.amio.lightwatch.settings.Settings;
 
 public class LightDetector {
-    private static final float riseThreshold = 70; // amplitude minimale, en lux
-    private static final Duration maxGap = Duration.ofMillis(500); // écart maximal entre deux relevés
+    private final Settings settings;
+
+    public LightDetector(Settings settings) {
+        this.settings = Objects.requireNonNull(settings, "settings");
+    }
+
     /** true si les deux relevés sont assez proches dans le temps pour être
      comparés. */
     public boolean isComparable(MoteReading previous, MoteReading current) {

@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.IBinder;
 import android.util.Log;
 
@@ -85,10 +86,20 @@ public class MonitoringService extends Service {
             if (channel == AlertChannel.NOTIFICATION) {
                 notifyTurnedOn(result);
             } else if (channel == AlertChannel.EMAIL) {
-                if (settings.alertEmail().isEmpty()) {
-                    Log.i(TAG, "Envoi d’e-mail différé au T.P. 4 : aucune adresse configurée");
-                } else {
-                    Log.i(TAG, "Envoi d’e-mail différé au T.P. 4 : destinataire configuré");
+                Set<String> lightsOn = transitions.getTurnedOn();
+                if (!lightsOn.isEmpty()) {
+                    if (settings.alertEmail().isEmpty()) {
+                        Log.i(TAG, "Envoi d’e-mail différé au T.P. 4 : aucune adresse configurée");
+                    } else {
+                        Intent email = new Intent(Intent.ACTION_SENDTO);
+                        email.setData(Uri.parse("mailto:"));
+                        email.putExtra(Intent.EXTRA_EMAIL, new String[]{settings.alertEmail()});
+                        email.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.email_subject));
+                        email.putExtra(
+                                Intent.EXTRA_TEXT, buildEmailBody(lightsOn, result.getReadings()));
+                        email.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(email);
+                    }
                 }
             }
 
@@ -140,6 +151,27 @@ public class MonitoringService extends Service {
                 .build();
         NotificationManager manager = getSystemService(NotificationManager.class);
         manager.notify(NOTIF_ID_ALERTS, notification);
+    }
+
+    private String buildEmailBody(Set<String> lightsOn, List<MoteReading> readings) {
+        Map<String, MoteReading> readingsByMote = new HashMap<>();
+        for (MoteReading reading : readings) {
+            readingsByMote.put(reading.getMoteId(), reading);
+        }
+
+        List<String> sensorSummaries = new ArrayList<>();
+        for (String moteId : lightsOn) {
+            MoteReading reading = readingsByMote.get(moteId);
+            if (reading == null) {
+                throw new IllegalStateException("Aucun relevé trouvé pour le capteur " + moteId);
+            }
+            String timestamp = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
+                    .format(reading.getTimestamp().atZone(ZoneId.systemDefault()));
+            sensorSummaries.add(getString(
+                    R.string.email_sensor_reading, moteId, reading.getLuminosity(), timestamp));
+        }
+        return getString(R.string.email_body_intro) + "\n\n"
+                + String.join("\n", sensorSummaries);
     }
 
     private Notification buildOngoingNotification() {

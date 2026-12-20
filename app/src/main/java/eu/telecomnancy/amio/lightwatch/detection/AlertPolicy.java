@@ -5,25 +5,38 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Objects;
 
+import eu.telecomnancy.amio.lightwatch.settings.Settings;
+
 public class AlertPolicy {
-    private static final LocalTime EVENING_START = LocalTime.of(19, 0);
-    private static final LocalTime QUIET_START = LocalTime.of(23, 0);
-    private static final LocalTime QUIET_END = LocalTime.of(6, 0);
+    private final Settings settings;
+
+    public AlertPolicy() {
+        this(Settings.defaults());
+    }
+
+    public AlertPolicy(Settings settings) {
+        this.settings = Objects.requireNonNull(settings, "settings");
+    }
 
     public AlertChannel channelFor(LocalDateTime now) {
         Objects.requireNonNull(now, "now");
 
         LocalTime time = now.toLocalTime();
-        if (isWithinRange(time, QUIET_START, QUIET_END)) {
+        LocalTime nightStart = LocalTime.of(settings.nightStartHour(), 0);
+        LocalTime nightEnd = LocalTime.of(settings.nightEndHour(), 0);
+        LocalTime notificationStart = LocalTime.of(settings.notificationStartHour(), 0);
+        LocalTime notificationEnd = LocalTime.of(settings.notificationEndHour(), 0);
+
+        if (isWithinRange(time, nightStart, nightEnd)) {
             return AlertChannel.EMAIL;
         }
 
         boolean weekend = now.getDayOfWeek() == DayOfWeek.SATURDAY
                 || now.getDayOfWeek() == DayOfWeek.SUNDAY;
-        if (weekend && isWithinRange(time, EVENING_START, QUIET_START)) {
+        if (weekend && isWithinRange(time, notificationStart, notificationEnd)) {
             return AlertChannel.EMAIL;
         }
-        if (!weekend && isWithinRange(time, EVENING_START, QUIET_START)) {
+        if (!weekend && isWithinRange(time, notificationStart, notificationEnd)) {
             return AlertChannel.NOTIFICATION;
         }
         return AlertChannel.NONE;

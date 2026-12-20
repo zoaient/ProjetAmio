@@ -46,6 +46,20 @@
     <string name="error_fetch_failed">Impossible de récupérer les relevés.</string>
     <string name="settings_not_available">Écran de réglages : T.P. 4.</string>
 
+    <!-- Préférences -->
+    <string name="pref_cat_detection">Détection</string>
+    <string name="pref_rise_threshold">Seuil d’augmentation</string>
+    <string name="pref_rise_threshold_summary">Augmentation minimale de luminosité en lux</string>
+    <string name="pref_max_gap">Intervalle maximal entre relevés</string>
+    <string name="pref_interval">Fréquence des relevés</string>
+    <string name="pref_cat_alerts">Alertes</string>
+    <string name="pref_notify_start">Début des notifications</string>
+    <string name="pref_notify_end">Fin des notifications</string>
+    <string name="pref_night_start">Début de la période nocturne</string>
+    <string name="pref_night_end">Fin de la période nocturne</string>
+    <string name="pref_email">Adresse e-mail d’alerte</string>
+    <string name="pref_vibrate">Vibrer lors d’une alerte</string>
+
     <!-- Statut de connection -->
     <string name="connexion_failure">Connection au serveur impossible.</string>
 

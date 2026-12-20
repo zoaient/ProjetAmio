@@ -17,6 +17,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
+import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
@@ -113,6 +114,8 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         Log.d(TAG, "Création de l'activité");
 
+        PreferenceManager.setDefaultValues(this, R.xml.root_preferences, false);
+
         // Gonfle le gabarit et l'installe dans la fenêtre de l'activité.
         // Tout findViewById() doit venir APRÈS cet appel.
         setContentView(R.layout.activity_main);
@@ -200,9 +203,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == R.id.action_settings) {
-            // TODO T.P. 4 : startActivity(new Intent(this, SettingsActivity.class));
-            Snackbar.make(coordinator, R.string.settings_not_available,
-                    Snackbar.LENGTH_SHORT).show();
+            startActivity(new Intent(this, SettingsActivity.class));
             return true;
         }
         return super.onOptionsItemSelected(item);

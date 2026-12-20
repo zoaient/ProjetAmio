@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <PreferenceCategory app:title="@string/pref_cat_detection">
+        <SeekBarPreference
+            app:key="rise_threshold"
+            app:title="@string/pref_rise_threshold"
+            app:summary="@string/pref_rise_threshold_summary"
+            app:defaultValue="70"
+            android:max="500"
+            app:showSeekBarValue="true" />
+        <ListPreference
+            app:key="max_gap_minutes"
+            app:title="@string/pref_max_gap"
+            app:entries="@array/gap_labels"
+            app:entryValues="@array/gap_values"
+            app:defaultValue="5"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:key="poll_interval_seconds"
+            app:title="@string/pref_interval"
+            app:entries="@array/interval_labels"
+            app:entryValues="@array/interval_values"
+            app:defaultValue="60"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+    <PreferenceCategory app:title="@string/pref_cat_alerts">
+        <ListPreference
+            app:key="notify_start_hour"
+            app:title="@string/pref_notify_start"
+            app:entries="@array/hour_labels"
+            app:entryValues="@array/hour_values"
+            app:defaultValue="19"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:key="notify_end_hour"
+            app:title="@string/pref_notify_end"
+            app:entries="@array/hour_labels"
+            app:entryValues="@array/hour_values"
+            app:defaultValue="22"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:key="night_start_hour"
+            app:title="@string/pref_night_start"
+            app:entries="@array/hour_labels"
+            app:entryValues="@array/hour_values"
+            app:defaultValue="22"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:key="night_end_hour"
+            app:title="@string/pref_night_end"
+            app:entries="@array/hour_labels"
+            app:entryValues="@array/hour_values"
+            app:defaultValue="7"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:key="alert_email"
+            app:title="@string/pref_email"
+            app:defaultValue=""
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat
+            app:key="vibrate_on_alert"
+            app:title="@string/pref_vibrate"
+            app:defaultValue="true" />
+    </PreferenceCategory>
+</PreferenceScreen>

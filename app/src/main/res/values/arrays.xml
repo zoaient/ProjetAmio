@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="interval_labels">
+        <item>15 secondes</item>
+        <item>30 secondes</item>
+        <item>1 minute</item>
+        <item>2 minutes</item>
+        <item>5 minutes</item>
+    </string-array>
+    <string-array name="interval_values">
+        <item>15</item>
+        <item>30</item>
+        <item>60</item>
+        <item>120</item>
+        <item>300</item>
+    </string-array>
+
+    <string-array name="gap_labels">
+        <item>1 minute</item>
+        <item>3 minutes</item>
+        <item>5 minutes</item>
+        <item>10 minutes</item>
+        <item>15 minutes</item>
+        <item>30 minutes</item>
+    </string-array>
+    <string-array name="gap_values">
+        <item>1</item>
+        <item>3</item>
+        <item>5</item>
+        <item>10</item>
+        <item>15</item>
+        <item>30</item>
+    </string-array>
+
+    <string-array name="hour_labels">
+        <item>00 h</item>
+        <item>01 h</item>
+        <item>02 h</item>
+        <item>03 h</item>
+        <item>04 h</item>
+        <item>05 h</item>
+        <item>06 h</item>
+        <item>07 h</item>
+        <item>08 h</item>
+        <item>09 h</item>
+        <item>10 h</item>
+        <item>11 h</item>
+        <item>12 h</item>
+        <item>13 h</item>
+        <item>14 h</item>
+        <item>15 h</item>
+        <item>16 h</item>
+        <item>17 h</item>
+        <item>18 h</item>
+        <item>19 h</item>
+        <item>20 h</item>
+        <item>21 h</item>
+        <item>22 h</item>
+        <item>23 h</item>
+    </string-array>
+    <string-array name="hour_values">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>10</item>
+        <item>11</item>
+        <item>12</item>
+        <item>13</item>
+        <item>14</item>
+        <item>15</item>
+        <item>16</item>
+        <item>17</item>
+        <item>18</item>
+        <item>19</item>
+        <item>20</item>
+        <item>21</item>
+        <item>22</item>
+        <item>23</item>
+    </string-array>
+</resources>

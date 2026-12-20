@@ -17,6 +17,7 @@ import eu.telecomnancy.amio.lightwatch.detection.AlertPolicy;
 import eu.telecomnancy.amio.lightwatch.detection.MoteStateStore;
 import eu.telecomnancy.amio.lightwatch.model.MoteReading;
 import eu.telecomnancy.amio.lightwatch.notification.Notifications;
+import eu.telecomnancy.amio.lightwatch.settings.Settings;
 import eu.telecomnancy.amio.lightwatch.ui.MainActivity;
 
 import java.time.LocalDateTime;
@@ -38,7 +39,6 @@ public class MonitoringService extends Service {
     private static final String TAG = "MonitoringService";
     private static final int NOTIF_ID_ONGOING = 1;
     private static final int NOTIF_ID_ALERTS = 2;
-    private static final long INTERVAL_SECONDS = 30;
     private static final DateTimeFormatter TIME_FORMATTER =
             DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM);
 
@@ -49,12 +49,15 @@ public class MonitoringService extends Service {
     private ScheduledExecutorService scheduler;
     private ScheduledFuture<?> pollingTask;
     private MonitoringEngine monitoringEngine;
-    private final AlertPolicy alertPolicy = new AlertPolicy();
+    private Settings settings;
+    private AlertPolicy alertPolicy;
 
     @Override
     public void onCreate() {
         super.onCreate();
         Log.d(TAG, "onCreate");
+        settings = new Settings(getApplicationContext());
+        alertPolicy = new AlertPolicy(settings);
         monitoringEngine = MonitoringEngine.getInstance(getApplicationContext());
         scheduler = Executors.newSingleThreadScheduledExecutor();
         Notifications.createNotificationChannels(this);
@@ -66,7 +69,7 @@ public class MonitoringService extends Service {
         startForeground(NOTIF_ID_ONGOING, buildOngoingNotification());
         if (pollingTask == null) {
             pollingTask = scheduler.scheduleWithFixedDelay(
-                    this::poll, 0, INTERVAL_SECONDS, TimeUnit.SECONDS);
+                    this::poll, 0, settings.pollIntervalSeconds(), TimeUnit.SECONDS);
         }
         return START_STICKY;
     }
@@ -82,7 +85,11 @@ public class MonitoringService extends Service {
             if (channel == AlertChannel.NOTIFICATION) {
                 notifyTurnedOn(result);
             } else if (channel == AlertChannel.EMAIL) {
-                Log.i(TAG, "Envoi d’e-mail différé au T.P. 4");
+                if (settings.alertEmail().isEmpty()) {
+                    Log.i(TAG, "Envoi d’e-mail différé au T.P. 4 : aucune adresse configurée");
+                } else {
+                    Log.i(TAG, "Envoi d’e-mail différé au T.P. 4 : destinataire configuré");
+                }
             }
 
             Intent readingsIntent = new Intent(ACTION_READINGS);

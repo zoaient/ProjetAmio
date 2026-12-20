@@ -1,7 +1,7 @@
 package eu.telecomnancy.amio.lightwatch.detection;
 
 import eu.telecomnancy.amio.lightwatch.model.MoteReading;
-import eu.telecomnancy.amio.lightwatch.detection.LightDetector;
+import eu.telecomnancy.amio.lightwatch.settings.Settings;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -50,7 +50,15 @@ public class MoteStateStore {
     }
 
     private final List<MoteState> states = new ArrayList<>();
+    private final LightDetector lightDetector;
 
+    public MoteStateStore() {
+        this(Settings.defaults());
+    }
+
+    public MoteStateStore(Settings settings) {
+        lightDetector = new LightDetector(settings);
+    }
 
     public synchronized LightState getState(MoteReading reading) {
         for (MoteState state : states) {
@@ -69,11 +77,11 @@ public class MoteStateStore {
                 states.add(new MoteState(reading, LightState.UNKNOWN));
             } else {
                 MoteReading previousReading = state.getReading();
-                if (LightDetector.isComparable(previousReading, reading)) {
-                    if (LightDetector.isRise(previousReading, reading)) {
+                if (lightDetector.isComparable(previousReading, reading)) {
+                    if (lightDetector.isRise(previousReading, reading)) {
                         state.lightState = LightState.ON;
                         turnedOn.add(reading.getMoteId());
-                    } else if (LightDetector.isDrop(previousReading, reading)) {
+                    } else if (lightDetector.isDrop(previousReading, reading)) {
                         state.lightState = LightState.OFF;
                         turnedOff.add(reading.getMoteId());
                     }

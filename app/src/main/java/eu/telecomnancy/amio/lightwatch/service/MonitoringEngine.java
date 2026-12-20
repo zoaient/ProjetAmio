@@ -7,6 +7,7 @@ import eu.telecomnancy.amio.lightwatch.data.IotLabSensorDataSource;
 import eu.telecomnancy.amio.lightwatch.data.SensorDataSource;
 import eu.telecomnancy.amio.lightwatch.detection.MoteStateStore;
 import eu.telecomnancy.amio.lightwatch.model.MoteReading;
+import eu.telecomnancy.amio.lightwatch.settings.Settings;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -39,12 +40,13 @@ public class MonitoringEngine {
 
     private final Context applicationContext;
     private final SensorDataSource dataSource;
-    private final MoteStateStore stateStore = new MoteStateStore();
+    private final MoteStateStore stateStore;
     private List<MoteReading> latestReadings = Collections.emptyList();
 
     private MonitoringEngine(Context context) {
         applicationContext = context.getApplicationContext();
         dataSource = new IotLabSensorDataSource();
+        stateStore = new MoteStateStore(new Settings(applicationContext));
     }
 
     public static MonitoringEngine getInstance(Context context) {

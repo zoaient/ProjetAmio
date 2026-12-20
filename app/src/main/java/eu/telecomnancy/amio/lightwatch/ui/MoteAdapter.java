@@ -21,6 +21,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Adaptateur de la liste des capteurs.
@@ -40,9 +41,13 @@ public class MoteAdapter extends RecyclerView.Adapter<MoteAdapter.MoteViewHolder
     public static final float PROVISIONAL_THRESHOLD = 200f;
 
     private final List<MoteReading> readings = new ArrayList<>();
-    private final MoteStateStore store = new MoteStateStore();
+    private final MoteStateStore store;
     private final DateTimeFormatter timeFormatter =
             DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM);
+
+    public MoteAdapter(MoteStateStore store) {
+        this.store = Objects.requireNonNull(store, "store");
+    }
 
     /** Remplace le contenu de la liste. */
     public void submitList(List<MoteReading> newReadings) {

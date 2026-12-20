@@ -4,11 +4,32 @@ import eu.telecomnancy.amio.lightwatch.model.MoteReading;
 import eu.telecomnancy.amio.lightwatch.detection.LightDetector;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 public class MoteStateStore {
     public enum LightState { UNKNOWN, ON, OFF }
+
+    public static final class Transitions {
+        private final Set<String> turnedOn;
+        private final Set<String> turnedOff;
+
+        private Transitions(Set<String> turnedOn, Set<String> turnedOff) {
+            this.turnedOn = Collections.unmodifiableSet(new LinkedHashSet<>(turnedOn));
+            this.turnedOff = Collections.unmodifiableSet(new LinkedHashSet<>(turnedOff));
+        }
+
+        public Set<String> getTurnedOn() {
+            return turnedOn;
+        }
+
+        public Set<String> getTurnedOff() {
+            return turnedOff;
+        }
+    }
+
     // Considérant qu'on n'ajoute pas de capteurs pendant l'execution du tout
     public class MoteState {
         private MoteReading reading;
@@ -31,7 +52,7 @@ public class MoteStateStore {
     private final List<MoteState> states = new ArrayList<>();
 
 
-    public LightState getState(MoteReading reading) {
+    public synchronized LightState getState(MoteReading reading) {
         for (MoteState state : states) {
             if (state.getReading().getMoteId().equals(reading.getMoteId())) {
                 return state.getLightState();
@@ -39,24 +60,36 @@ public class MoteStateStore {
         }
         return LightState.UNKNOWN;
     }
-    public void updateStates(List<MoteReading> Readings) {
-        if(states.isEmpty()) {
-            for(MoteReading reading : Readings) {
+    public synchronized Transitions updateStates(List<MoteReading> readings) {
+        Set<String> turnedOn = new LinkedHashSet<>();
+        Set<String> turnedOff = new LinkedHashSet<>();
+        for (MoteReading reading : readings) {
+            MoteState state = findState(reading.getMoteId());
+            if (state == null) {
                 states.add(new MoteState(reading, LightState.UNKNOWN));
-            }
-        }else{
-        for(int i = 0; i < Readings.size(); i++) {
-            MoteReading reading = Readings.get(i);
-            MoteState state = states.get(i);
-            MoteReading previousReading = state.getReading();
-            if(LightDetector.isComparable(previousReading,reading)){
-                if(LightDetector.isRise(previousReading,reading)){
-                    state.lightState = LightState.ON;
-                }else if(LightDetector.isDrop(previousReading,reading)){
-                    state.lightState = LightState.OFF;
+            } else {
+                MoteReading previousReading = state.getReading();
+                if (LightDetector.isComparable(previousReading, reading)) {
+                    if (LightDetector.isRise(previousReading, reading)) {
+                        state.lightState = LightState.ON;
+                        turnedOn.add(reading.getMoteId());
+                    } else if (LightDetector.isDrop(previousReading, reading)) {
+                        state.lightState = LightState.OFF;
+                        turnedOff.add(reading.getMoteId());
+                    }
                 }
+                state.reading = reading;
             }
         }
+        return new Transitions(turnedOn, turnedOff);
+    }
+
+    private MoteState findState(String moteId) {
+        for (MoteState state : states) {
+            if (state.getReading().getMoteId().equals(moteId)) {
+                return state;
+            }
         }
+        return null;
     }
 }

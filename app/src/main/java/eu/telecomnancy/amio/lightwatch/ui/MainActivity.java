@@ -1,5 +1,6 @@
 package eu.telecomnancy.amio.lightwatch.ui;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -8,11 +9,11 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
@@ -22,11 +23,10 @@ import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import eu.telecomnancy.amio.lightwatch.R;
-import eu.telecomnancy.amio.lightwatch.data.FakeSensorDataSource;
-import eu.telecomnancy.amio.lightwatch.data.IotLabSensorDataSource;
-import eu.telecomnancy.amio.lightwatch.data.SensorDataSource;
 import eu.telecomnancy.amio.lightwatch.detection.MoteStateStore;
 import eu.telecomnancy.amio.lightwatch.model.MoteReading;
+import eu.telecomnancy.amio.lightwatch.service.MonitoringEngine;
+import eu.telecomnancy.amio.lightwatch.service.MonitoringService;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -44,6 +44,7 @@ import java.util.concurrent.Executors;
 public class MainActivity extends AppCompatActivity {
 
     private static final String TAG = "MainActivity";
+    private static final String PREF_MONITORING_ENABLED = "monitoring_enabled";
 
     // Les vues sont récupérées une seule fois dans onCreate() et conservées ici.
     // Appeler findViewById() à chaque usage parcourrait l'arbre de vues à chaque fois.
@@ -59,12 +60,11 @@ public class MainActivity extends AppCompatActivity {
     private RecyclerView recyclerView;
 
     private MoteAdapter adapter;
-    private SensorDataSource dataSource;
+    private MonitoringEngine monitoringEngine;
+    private MoteStateStore store;
 
     /** Exécuteur des appels bloquants (ici la source simulée, le réseau au T.P. 2). */
     private ExecutorService io;
-
-    private MoteStateStore store;
 
     /** Permet de revenir sur le thread de l'interface depuis une tâche de fond. */
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -91,7 +91,8 @@ public class MainActivity extends AppCompatActivity {
         chipLightsOn = findViewById(R.id.chipLightsOn);
         swipeRefresh = findViewById(R.id.swipeRefresh);
         recyclerView = findViewById(R.id.recyclerView);
-        store =  new MoteStateStore();
+        monitoringEngine = MonitoringEngine.getInstance(getApplicationContext());
+        store = monitoringEngine.getStateStore();
 
         // Le thème hérite de NoActionBar : c'est notre MaterialToolbar qui tient
         // ce rôle. Sans cet appel, le menu d'options n'aurait nulle part où s'afficher.
@@ -100,10 +101,7 @@ public class MainActivity extends AppCompatActivity {
 
         io = Executors.newSingleThreadExecutor();
 
-        // TODO T.P. 2 : remplacer par IotLabSensorDataSource.
-        dataSource = new IotLabSensorDataSource();
-
-        adapter = new MoteAdapter();
+        adapter = new MoteAdapter(store);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         recyclerView.setAdapter(adapter);
 
@@ -127,6 +125,16 @@ public class MainActivity extends AppCompatActivity {
         super.onDestroy();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        boolean monitoringEnabled = getPreferences(MODE_PRIVATE)
+                .getBoolean(PREF_MONITORING_ENABLED, false);
+        monitoringSwitch.setChecked(monitoringEnabled);
+        statusValue.setText(monitoringEnabled
+                ? R.string.status_running : R.string.status_stopped);
+    }
+
     // ------------------------------------------------------------------ menu
 
     @Override
@@ -148,14 +156,17 @@ public class MainActivity extends AppCompatActivity {
 
     // ------------------------------------------------------------ surveillance
 
-    /**
-     * Réaction à l'interrupteur de surveillance.
-     *
-     * <p>TODO T.P. 3 : démarrer et arrêter le service de premier plan
-     * {@code MonitoringService} au lieu de se contenter de l'affichage.</p>
-     */
     private void onMonitoringToggled(boolean enabled) {
         Log.d(TAG, "Surveillance " + (enabled ? "activée" : "désactivée"));
+        getPreferences(MODE_PRIVATE).edit()
+                .putBoolean(PREF_MONITORING_ENABLED, enabled)
+                .apply();
+        Intent serviceIntent = new Intent(this, MonitoringService.class);
+        if (enabled) {
+            ContextCompat.startForegroundService(this, serviceIntent);
+        } else {
+            stopService(serviceIntent);
+        }
         statusValue.setText(enabled ? R.string.status_running : R.string.status_stopped);
     }
 
@@ -165,7 +176,7 @@ public class MainActivity extends AppCompatActivity {
         swipeRefresh.setRefreshing(true);
         io.execute(() -> {
             try {
-                List<MoteReading> readings = dataSource.fetchLatest();
+                List<MoteReading> readings = monitoringEngine.fetchLatest();
                 mainHandler.post(() -> onReadings(readings));
             } catch (Exception e) {
                 Log.w(TAG, "Échec du relevé", e);
@@ -188,7 +199,6 @@ public class MainActivity extends AppCompatActivity {
         lastUpdateValue.setText(timeFormatter.format(LocalTime.now()));
         emptyView.setVisibility(sorted.isEmpty() ? View.VISIBLE : View.GONE);
         swipeRefresh.setRefreshing(false);
-        store.updateStates(readings);
     }
 
     private void onReadingsFailed() {
